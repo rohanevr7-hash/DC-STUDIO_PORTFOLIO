@@ -2608,3 +2608,23 @@ button {
         animation-iteration-count: 1 !important;
     }
 }
+/* Align project labels consistently across portfolio cards */
+.portfolio-grid {
+    align-items: stretch;
+}
+
+.portfolio-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.portfolio-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.sample-project-label {
+    margin-top: auto;
+}
