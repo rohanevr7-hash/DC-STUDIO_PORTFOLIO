@@ -1,237 +1,105 @@
-
 /* ==========================================
-   DC STUDIO — MAIN JAVASCRIPT
+   DC STUDIO — INTERACTIONS
 ========================================== */
-
 document.addEventListener("DOMContentLoaded", () => {
-
-    // ----------------------------------------
-    // FOOTER YEAR
-    // ----------------------------------------
+    // Footer year
     const yearElement = document.getElementById("currentYear");
+    if (yearElement) yearElement.textContent = new Date().getFullYear();
 
-    if (yearElement) {
-        yearElement.textContent = new Date().getFullYear();
-    }
-
-
-    // ----------------------------------------
-    // MOBILE NAVIGATION
-    // ----------------------------------------
+    // Mobile navigation
     const navToggle = document.querySelector(".nav-toggle");
     const navMenu = document.querySelector(".nav-menu");
-
     function closeNav() {
         if (!navToggle || !navMenu) return;
-
         navMenu.classList.remove("open");
         navToggle.setAttribute("aria-expanded", "false");
     }
-
     if (navToggle && navMenu) {
         navToggle.addEventListener("click", () => {
-            const isOpen = navMenu.classList.toggle("open");
-
-            navToggle.setAttribute("aria-expanded", String(isOpen));
+            const open = navMenu.classList.toggle("open");
+            navToggle.setAttribute("aria-expanded", String(open));
         });
-
-        navMenu.querySelectorAll("a").forEach(link => {
-            link.addEventListener("click", closeNav);
-        });
-
+        navMenu.querySelectorAll("a").forEach(link => link.addEventListener("click", closeNav));
         document.addEventListener("click", event => {
-            if (
-                navMenu.classList.contains("open") &&
-                !navMenu.contains(event.target) &&
-                !navToggle.contains(event.target)
-            ) {
-                closeNav();
-            }
+            if (navMenu.classList.contains("open") && !navMenu.contains(event.target) && !navToggle.contains(event.target)) closeNav();
         });
-
-        window.addEventListener("resize", () => {
-            if (window.innerWidth > 760) {
-                closeNav();
-            }
-        });
+        window.addEventListener("resize", () => { if (window.innerWidth > 760) closeNav(); });
+        document.addEventListener("keydown", event => { if (event.key === "Escape") closeNav(); });
     }
 
+    // Royal Plate menu viewer (two-page scrollable overlay)
+    const lightbox = document.getElementById("menuLightbox");
+    const openButton = document.querySelector(".menu-preview-trigger");
+    const closeButton = document.querySelector(".menu-lightbox-close");
+    const pages = lightbox ? Array.from(lightbox.querySelectorAll("[data-menu-page]")) : [];
+    const prev = document.getElementById("menuPrevPage");
+    const next = document.getElementById("menuNextPage");
+    const indicator = document.getElementById("menuPageIndicator");
+    let pageIndex = 0;
+    let lastFocus = null;
 
-    // ----------------------------------------
-    // ROYAL PLATE MENU VIEWER
-    // ----------------------------------------
-    const menuLightbox = document.getElementById("menuLightbox");
-    const menuOpenButton = document.querySelector(".menu-preview-trigger");
-    const menuCloseButton = document.querySelector(".menu-lightbox-close");
-
-    const menuPages = menuLightbox
-        ? Array.from(menuLightbox.querySelectorAll(".rp-menu-page"))
-        : [];
-
-    const previousButton = document.getElementById("menuPrevPage");
-    const nextButton = document.getElementById("menuNextPage");
-    const pageIndicator = document.getElementById("menuPageIndicator");
-
-    let currentMenuPage = 0;
-    let lastFocusedElement = null;
-
-    function updateMenuPage() {
-        menuPages.forEach((page, index) => {
-            page.hidden = index !== currentMenuPage;
+    function setPage(index, resetScroll = true) {
+        if (!pages.length) return;
+        pageIndex = Math.max(0, Math.min(index, pages.length - 1));
+        pages.forEach((page, i) => {
+            const active = i === pageIndex;
+            page.hidden = !active;
+            page.setAttribute("aria-hidden", String(!active));
         });
-
-        if (previousButton) {
-            previousButton.disabled = currentMenuPage === 0;
-        }
-
-        if (nextButton) {
-            nextButton.disabled = currentMenuPage === menuPages.length - 1;
-        }
-
-        if (pageIndicator) {
-            pageIndicator.textContent =
-                `PAGE ${currentMenuPage + 1} OF ${menuPages.length}`;
-        }
+        if (prev) prev.disabled = pageIndex === 0;
+        if (next) next.disabled = pageIndex === pages.length - 1;
+        if (indicator) indicator.textContent = `PAGE ${pageIndex + 1} OF ${pages.length}`;
+        if (resetScroll && lightbox) lightbox.scrollTop = 0;
     }
 
     function openMenu() {
-        if (!menuLightbox) return;
-
-        lastFocusedElement = document.activeElement;
-        currentMenuPage = 0;
-        updateMenuPage();
-
-        menuLightbox.classList.add("open");
-        menuLightbox.setAttribute("aria-hidden", "false");
+        if (!lightbox) return;
+        lastFocus = document.activeElement;
+        setPage(0);
+        lightbox.classList.add("open");
+        lightbox.setAttribute("aria-hidden", "false");
         document.body.classList.add("no-scroll");
-
-        if (menuCloseButton) {
-            menuCloseButton.focus();
-        }
+        lightbox.scrollTop = 0;
+        if (closeButton) closeButton.focus({ preventScroll: true });
     }
-
     function closeMenu() {
-        if (!menuLightbox) return;
-
-        menuLightbox.classList.remove("open");
-        menuLightbox.setAttribute("aria-hidden", "true");
+        if (!lightbox || !lightbox.classList.contains("open")) return;
+        lightbox.classList.remove("open");
+        lightbox.setAttribute("aria-hidden", "true");
         document.body.classList.remove("no-scroll");
-
-        if (lastFocusedElement) {
-            lastFocusedElement.focus();
-        }
+        if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus({ preventScroll: true });
     }
 
-    if (menuOpenButton) {
-        menuOpenButton.addEventListener("click", openMenu);
-    }
-
-    if (menuCloseButton) {
-        menuCloseButton.addEventListener("click", closeMenu);
-    }
-
-    if (previousButton) {
-        previousButton.addEventListener("click", () => {
-            if (currentMenuPage > 0) {
-                currentMenuPage--;
-                updateMenuPage();
-            }
-        });
-    }
-
-    if (nextButton) {
-        nextButton.addEventListener("click", () => {
-            if (currentMenuPage < menuPages.length - 1) {
-                currentMenuPage++;
-                updateMenuPage();
-            }
-        });
-    }
-
-    // Close when clicking the dark background
-    if (menuLightbox) {
-        menuLightbox.addEventListener("click", event => {
-            if (event.target === menuLightbox) {
-                closeMenu();
-            }
-        });
-    }
-
-    // Keyboard support
+    if (openButton) openButton.addEventListener("click", openMenu);
+    if (closeButton) closeButton.addEventListener("click", closeMenu);
+    if (prev) prev.addEventListener("click", () => setPage(pageIndex - 1));
+    if (next) next.addEventListener("click", () => setPage(pageIndex + 1));
+    if (lightbox) lightbox.addEventListener("click", event => { if (event.target === lightbox) closeMenu(); });
     document.addEventListener("keydown", event => {
-        if (!menuLightbox || !menuLightbox.classList.contains("open")) {
-            return;
-        }
-
-        if (event.key === "Escape") {
-            closeMenu();
-        }
-
-        if (event.key === "ArrowRight" && currentMenuPage < menuPages.length - 1) {
-            currentMenuPage++;
-            updateMenuPage();
-        }
-
-        if (event.key === "ArrowLeft" && currentMenuPage > 0) {
-            currentMenuPage--;
-            updateMenuPage();
-        }
+        if (!lightbox || !lightbox.classList.contains("open")) return;
+        if (event.key === "Escape") closeMenu();
+        if (event.key === "ArrowRight") setPage(pageIndex + 1);
+        if (event.key === "ArrowLeft") setPage(pageIndex - 1);
     });
+    setPage(0, false);
 
-
-    // ----------------------------------------
-    // WHATSAPP ENQUIRY
-    // ----------------------------------------
+    // WhatsApp enquiry
     const enquiryButton = document.getElementById("whatsappEnquiry");
     const customerName = document.getElementById("customerName");
     const projectType = document.getElementById("projectType");
     const projectMessage = document.getElementById("projectMessage");
-
-    // DC Studio WhatsApp number
     const studioWhatsApp = "918638021728";
-
     if (enquiryButton) {
         enquiryButton.addEventListener("click", () => {
-
             const name = customerName?.value.trim() || "";
             const service = projectType?.value || "";
             const message = projectMessage?.value.trim() || "";
-
-            if (!name) {
-                alert("Please enter your name.");
-                customerName?.focus();
-                return;
-            }
-
-            if (!service) {
-                alert("Please select a service.");
-                projectType?.focus();
-                return;
-            }
-
-            if (!message) {
-                alert("Please describe your project.");
-                projectMessage?.focus();
-                return;
-            }
-
-            const enquiryText =
-`Hello DC Studio!
-
-My name is ${name}.
-
-Service required: ${service}
-
-Project details:
-${message}
-
-I would like to discuss this project further.`;
-
-            const whatsappURL =
-                `https://wa.me/${studioWhatsApp}?text=${encodeURIComponent(enquiryText)}`;
-
-            window.open(whatsappURL, "_blank", "noopener,noreferrer");
+            if (!name) { alert("Please enter your name."); customerName?.focus(); return; }
+            if (!service) { alert("Please select a service."); projectType?.focus(); return; }
+            if (!message) { alert("Please describe your project."); projectMessage?.focus(); return; }
+            const text = `Hello DC Studio!\n\nMy name is ${name}.\n\nService required: ${service}\n\nProject details:\n${message}\n\nI would like to discuss this project further.`;
+            const url = `https://wa.me/${studioWhatsApp}?text=${encodeURIComponent(text)}`;
+            window.open(url, "_blank", "noopener,noreferrer");
         });
     }
-
 });
