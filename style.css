@@ -274,3 +274,9 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}button,inp
         grid-template-columns: 1fr;
     }
 }
+
+/* CLIENT FEEDBACK HEADING */
+.testimonial-heading .eyebrow {
+    font-size: 16px;
+    letter-spacing: 3px;
+}
